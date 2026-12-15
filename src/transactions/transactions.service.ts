@@ -6,13 +6,7 @@ import {
   UnprocessableEntityException,
 } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import mongoose, {
-  FilterQuery,
-  Model,
-  PipelineStage,
-  QuerySelector,
-  RootFilterQuery,
-} from "mongoose";
+import mongoose, { Model, PipelineStage, QueryFilter } from "mongoose";
 import { Transaction, TransactionDocument } from "./schemas/transaction.schema";
 import { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { UpdateTransactionDto } from "./dto/update-transaction.dto";
@@ -25,6 +19,8 @@ import { ConfigService } from "@nestjs/config";
 import OpenAI from "openai";
 import { z } from "zod";
 import dayjs from "dayjs";
+
+type DateRangeFilter = { $gte?: Date; $lte?: Date };
 
 const aiItemSchema = z.object({
   type: z.enum(["income", "expense"]),
@@ -164,12 +160,12 @@ export class TransactionsService {
   async getIdsByDate(query: FindTransactionsQueryWithUserId) {
     const { startDate, endDate, timezone, userId } = query;
 
-    const match: FilterQuery<Transaction> = {
+    const match: QueryFilter<Transaction> = {
       userId: new mongoose.Types.ObjectId(userId),
     };
 
     if (startDate || endDate) {
-      const dateFilter: QuerySelector<Date> = {};
+      const dateFilter: DateRangeFilter = {};
       if (startDate)
         dateFilter.$gte = dayjs.tz(startDate, timezone).utc().toDate();
       if (endDate) dateFilter.$lte = dayjs.tz(endDate, timezone).utc().toDate();
@@ -205,10 +201,10 @@ export class TransactionsService {
   async findAll(query: FindTransactionsQueryWithUserId) {
     const { startDate, endDate, timezone, userId } = query;
 
-    const filter: RootFilterQuery<Transaction> = { userId };
+    const filter: QueryFilter<Transaction> = { userId };
 
     if (startDate || endDate) {
-      const dateFilter: QuerySelector<Date> = {};
+      const dateFilter: DateRangeFilter = {};
       if (startDate)
         dateFilter.$gte = dayjs.tz(startDate, timezone).utc().toDate();
       if (endDate) dateFilter.$lte = dayjs.tz(endDate, timezone).utc().toDate();
